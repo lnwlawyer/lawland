@@ -75,15 +75,20 @@ export const DEFAULT_STUDY_TOPICS = Object.freeze([
     },
 ]);
 
-const EXTENDED_QUICKCARD_TOPICS = QUICK_CARDS_100.map((c) => Object.freeze({
-    id: `topic-${c.id}`,
-    group: c.series || 'การ์ดสรุป',
-    label: c.tabLabel || c.headline || c.id,
-    quickCardId: c.id,
-    checklistId: 'chk-inheritance',
-    collectionId: 'col-inheritance',
-    decisionId: 'dt-inherit',
-}));
+const EXTENDED_QUICKCARD_TOPICS = QUICK_CARDS_100.map((c) => {
+    const s = String(c.series || '');
+    const isInherit = s.includes('มรดก');
+    const isMortgage = s.includes('จำนอง') || s.includes('ขายฝาก');
+    return Object.freeze({
+        id: `topic-${c.id}`,
+        group: s || 'การ์ดสรุป',
+        label: c.tabLabel || c.headline || c.id,
+        quickCardId: c.id,
+        checklistId: isInherit ? 'chk-inheritance' : isMortgage ? 'chk-mortgage' : null,
+        collectionId: isInherit ? 'col-inheritance' : isMortgage ? 'col-mortgage' : null,
+        decisionId: isInherit ? 'dt-inherit' : null,
+    });
+});
 
 export const ALL_STUDY_TOPICS = Object.freeze(
     [...DEFAULT_STUDY_TOPICS, ...EXTENDED_QUICKCARD_TOPICS].sort((a, b) =>
@@ -106,8 +111,8 @@ export function resolveStudyTopicBundle(topicId, { quickCards = [], checklists =
     return {
         topic,
         quickCard: quickCards.find((q) => q.id === topic.quickCardId) || quickCards[0] || null,
-        checklist: checklists.find((c) => c.id === topic.checklistId) || checklists[0] || null,
-        collection: collections.find((c) => c.id === topic.collectionId) || collections[0] || null,
-        decisionTree: decisionTrees.find((d) => d.id === topic.decisionId) || decisionTrees[0] || null,
+        checklist: topic.checklistId ? (checklists.find((c) => c.id === topic.checklistId) || null) : null,
+        collection: topic.collectionId ? (collections.find((c) => c.id === topic.collectionId) || null) : null,
+        decisionTree: topic.decisionId ? (decisionTrees.find((d) => d.id === topic.decisionId) || null) : null,
     };
 }

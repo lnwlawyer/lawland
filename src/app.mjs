@@ -1235,12 +1235,12 @@
                 prev.type = 'button';
                 prev.className = 'km-tool-btn';
                 prev.textContent = '← ก่อนหน้า';
-                prev.addEventListener('click', () => { qcIdx = stepQuickCardIndex(qcIdx, -1, DEFAULT_QUICK_CARDS.length); renderQc(); });
+                prev.addEventListener('click', () => { qcIdx = stepQuickCardIndex(qcIdx, -1, DEFAULT_QUICK_CARDS.length); renderQc(); refreshMisconception(); renderQuiz(); });
                 const next = document.createElement('button');
                 next.type = 'button';
                 next.className = 'km-tool-btn';
                 next.textContent = 'ถัดไป →';
-                next.addEventListener('click', () => { qcIdx = stepQuickCardIndex(qcIdx, 1, DEFAULT_QUICK_CARDS.length); renderQc(); });
+                next.addEventListener('click', () => { qcIdx = stepQuickCardIndex(qcIdx, 1, DEFAULT_QUICK_CARDS.length); renderQc(); refreshMisconception(); renderQuiz(); });
                 nav.append(prev, next);
                 el.append(top, head, ...extraEls, ul, ...metaEls, nav);
                 qcHost.append(el);
@@ -1250,6 +1250,8 @@
                 if (Number.isInteger(parsed) && parsed >= 0 && parsed < DEFAULT_QUICK_CARDS.length) {
                     qcIdx = parsed;
                     renderQc();
+                    refreshMisconception();
+                    renderQuiz();
                 }
             });
             renderQc();
@@ -1296,18 +1298,23 @@
                     qcIdx = qTargetIdx;
                     renderQc();
                 }
+                chkSec.hidden = !bundle.checklist;
                 chkSec.querySelectorAll('.km-collection-card').forEach((el, idx) => {
                     const item = DEFAULT_FIELD_CHECKLISTS[idx];
                     el.hidden = !!(bundle.checklist && item && item.id !== bundle.checklist.id);
                 });
+                colSec.hidden = !bundle.collection;
                 colSec.querySelectorAll('.km-collection-card').forEach((el, idx) => {
                     const item = DEFAULT_CURATED_COLLECTIONS[idx];
                     el.hidden = !!(bundle.collection && item && item.id !== bundle.collection.id);
                 });
+                decSec.hidden = !bundle.decisionTree;
                 decSec.querySelectorAll('.km-decision-box').forEach((el, idx) => {
                     const item = DEFAULT_DECISION_TREES[idx];
                     el.hidden = !!(bundle.decisionTree && item && item.id !== bundle.decisionTree.id);
                 });
+                if (typeof refreshMisconception === 'function') refreshMisconception();
+                if (typeof renderQuiz === 'function') renderQuiz();
             };
             const stepTopic = (delta) => {
                 const curIdx = Math.max(0, ALL_STUDY_TOPICS.findIndex((t) => t.id === activeTopicId));
@@ -1324,14 +1331,38 @@
             const miscBox = document.createElement('div');
             miscBox.className = 'km-misconception-box';
             const savedReviewState = readLearningWorkspaceExtras().spacedReview;
-            const reviewSummary = summarizeSpacedReview(DEFAULT_STUDY_TOPICS.map((t) => t.id), savedReviewState);
-            const refreshMisconception = () => {
+            const reviewSummary = summarizeSpacedReview(ALL_STUDY_TOPICS.map((t) => t.id), savedReviewState);
+            function refreshMisconception() {
                 const mc = DEFAULT_MISCONCEPTIONS[activeTopicId];
-                miscBox.textContent = '';
-                if (!mc) { miscBox.hidden = true; return; }
+                const activeCard = DEFAULT_QUICK_CARDS[qcIdx];
+                miscBox.replaceChildren();
+                if (mc) {
+                    miscBox.hidden = false;
+                    const d1 = document.createElement('div');
+                    d1.className = 'km-misconception-myth';
+                    d1.textContent = '❌ จุดที่มักเข้าใจผิด: ' + mc.myth;
+                    const d2 = document.createElement('div');
+                    d2.className = 'km-misconception-ok';
+                    d2.textContent = '✅ หลักที่ถูกต้อง: ' + mc.fact + ' (' + mc.ref + ')';
+                    const d3 = document.createElement('div');
+                    d3.className = 'km-review-meta';
+                    d3.textContent = '🧠 ทบทวนกันลืม: พร้อมทบทวน ' + reviewSummary.total + ' ใบ';
+                    miscBox.append(d1, d2, d3);
+                    return;
+                }
+                if (!activeCard) { miscBox.hidden = true; return; }
                 miscBox.hidden = false;
-                miscBox.innerHTML = '<div class="km-misconception-myth">❌ จุดที่มักเข้าใจผิด: ' + mc.myth + '</div><div class="km-misconception-ok">✅ หลักที่ถูกต้อง: ' + mc.fact + ' (' + mc.ref + ')</div><div class="km-review-meta">🧠 ทบทวนกันลืม: พร้อมทบทวน ' + reviewSummary.total + ' ใบ</div>';
-            };
+                const d1 = document.createElement('div');
+                d1.className = 'km-misconception-ok';
+                d1.textContent = '✅ หลักที่ถูกต้อง: ' + (activeCard.headline || '');
+                const d2 = document.createElement('div');
+                d2.className = 'km-review-meta';
+                d2.textContent = '📌 ข้อสังเกต: ' + (activeCard.noteBox || activeCard.note || activeCard.source || '');
+                const d3 = document.createElement('div');
+                d3.className = 'km-review-meta';
+                d3.textContent = '🧠 ทบทวนกันลืม: พร้อมทบทวน ' + reviewSummary.total + ' ใบ';
+                miscBox.append(d1, d2, d3);
+            }
             refreshMisconception();
             body.append(qcSec, miscBox, chkSec, decSec, colSec);
             const studioPanel = document.createElement('details');
@@ -1361,17 +1392,50 @@
             quizPanel.id = 'kmQuickQuizPanel';
             quizPanel.className = 'km-composer-box';
             const qzSum = document.createElement('summary');
-            qzSum.textContent = '🎯 ทวนความรู้จากการ์ดสรุป (' + DEFAULT_QUICK_QUIZ.length + ' ข้อ)';
             const qzBody = document.createElement('div');
             const qzSelected = {};
-            const renderQuiz = () => {
+            const buildCategoryQuiz = () => {
+                const activeCard = DEFAULT_QUICK_CARDS[qcIdx];
+                if (!activeCard || !activeCard.question) return DEFAULT_QUICK_QUIZ;
+                const sameSeries = DEFAULT_QUICK_CARDS.filter((c) => c.series === activeCard.series && c.question && c.headline);
+                if (!sameSeries.length) return DEFAULT_QUICK_QUIZ;
+                const start = Math.max(0, sameSeries.findIndex((c) => c.id === activeCard.id));
+                const picked = [];
+                for (let i = 0; i < Math.min(3, sameSeries.length); i++) {
+                    picked.push(sameSeries[(start + i) % sameSeries.length]);
+                }
+                const pool = DEFAULT_QUICK_CARDS.filter((c) => c.headline && c.id !== activeCard.id);
+                return picked.map((c, idx) => {
+                    const distractors = [];
+                    for (let k = 0; k < pool.length && distractors.length < 2; k++) {
+                        const cand = pool[(idx * 7 + k * 13) % pool.length];
+                        if (cand.id !== c.id && cand.headline !== c.headline && !distractors.includes(cand.headline)) {
+                            distractors.push(cand.headline);
+                        }
+                    }
+                    const options = [c.headline, ...distractors];
+                    const shift = idx % options.length;
+                    const rotated = options.slice(shift).concat(options.slice(0, shift));
+                    return {
+                        id: 'quiz-' + c.id,
+                        question: c.question,
+                        options: rotated,
+                        answerIdx: rotated.indexOf(c.headline),
+                        sectionRef: c.sectionBadge || c.badge || c.series || '',
+                        explanation: c.noteBox || c.note || c.source || '',
+                    };
+                });
+            };
+            function renderQuiz() {
+                const activeQuiz = buildCategoryQuiz();
+                qzSum.textContent = '🎯 ทวนความรู้จากการ์ดสรุป (' + activeQuiz.length + ' ข้อ)';
                 qzBody.replaceChildren();
-                const score = evaluateQuizAnswers(DEFAULT_QUICK_QUIZ, qzSelected);
+                const score = evaluateQuizAnswers(activeQuiz, qzSelected);
                 const head = document.createElement('div');
                 head.className = 'km-quiz-score';
                 head.textContent = 'ตอบแล้ว ' + score.answered + '/' + score.total + ' · ถูก ' + score.correct + ' ข้อ (' + score.percent + '%)';
                 qzBody.append(head);
-                DEFAULT_QUICK_QUIZ.forEach((q, idx) => {
+                activeQuiz.forEach((q, idx) => {
                     const box = document.createElement('div');
                     box.className = 'km-collection-card';
                     const qt = document.createElement('strong');
