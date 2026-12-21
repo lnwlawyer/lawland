@@ -3180,10 +3180,14 @@
             updateMobileBottomNav(contentId);
 
             let htmlContent = '';
+            const backButtonHtml = historyStack.length > 1
+                ? `<button id="backButton" class="btn-back"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-arrow-left-circle" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M1 8a7 7 0 1 0 14 0A7 7 0 0 0 1 8zm15 0A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-4.5-.5a.5.5 0 0 1 0 1H5.707l2.147 2.146a.5.5 0 0 1-.708.708l-3-3a.5.5 0 0 1 0-.708l3-3a.5.5 0 1 1 .708.708L5.707 7.5H11.5z"/></svg><span>ย้อนกลับ</span></button>`
+                : '';
+            const isSubmenuListView = Boolean(subMenuData[contentId] && subMenuData[contentId].length > 0 && contentId !== 'home');
+            const isDocumentListView = !(contentId === 'global-search' || contentId === 'reader-recent' || contentId === 'reader-later' || contentId === 'km-quickcards' || contentId === 'km-learning' || contentId === 'km-articles' || contentId === 'km-qa' || contentId === 'km-assistant' || contentId === 'settings' || contentId === 'admin-workspace' || contentId === 'firebase-published' || (contentId === 'admin-management' && verifiedAdmin) || contentId === 'about' || (subMenuData[contentId] && subMenuData[contentId].length > 0));
 
-            // Add Back button
-            if (historyStack.length > 1) {
-                htmlContent += `<button id="backButton" class="btn-back"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-arrow-left-circle" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M1 8a7 7 0 1 0 14 0A7 7 0 0 0 1 8zm15 0A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-4.5-.5a.5.5 0 0 1 0 1H5.707l2.147 2.146a.5.5 0 0 1-.708.708l-3-3a.5.5 0 0 1 0-.708l3-3a.5.5 0 1 1 .708.708L5.707 7.5H11.5z"/></svg><span>ย้อนกลับ</span></button>`;
+            if (backButtonHtml && !isSubmenuListView && !isDocumentListView) {
+                htmlContent += backButtonHtml;
             }
 
             // Determine what to render
@@ -3273,10 +3277,10 @@
                 if (contentId === 'home') {
                     htmlContent += '<div class="home-search-pair"><form id="homeDocumentSearchForm" class="home-compact-search" role="search"><label for="homeDocumentSearch" class="sr-only">ค้นหาเอกสารทุกหมวด</label><input id="homeDocumentSearch" type="search" autocomplete="off" placeholder="ค้นหาเอกสารทุกหมวด..." required><button type="submit" aria-label="ค้นหาเอกสาร" style="background-color:var(--button-primary-bg)">ค้นหา</button></form>';
                     htmlContent += '<div class="home-category-search"><label for="menuSearch" class="sr-only">ค้นหาหมวดย่อย</label><input id="menuSearch" type="search" autocomplete="off" placeholder="ค้นหาหมวดย่อย..." aria-controls="subMenuGrid" aria-describedby="menuCount"><button id="clearMenuSearch" type="button" aria-label="ล้างคำค้นหาหมวดย่อย" hidden>ล้าง</button></div></div>';
+                    htmlContent += `<p id="menuCount" class="text-sm text-gray-600 mb-3" role="status">หมวดทั้งหมด ${subMenuData[contentId].length} รายการ</p>`;
                 } else {
-                    htmlContent += '<div class="mb-4"><label for="menuSearch" class="sr-only">ค้นหาหมวดย่อย</label><input id="menuSearch" type="search" autocomplete="off" placeholder="พิมพ์ชื่อหมวด..." class="w-full p-2 border border-gray-300 rounded-lg" aria-controls="subMenuGrid" aria-describedby="menuCount"><button id="clearMenuSearch" type="button" class="mt-2 px-3 py-2 rounded-lg border border-gray-300 bg-white">ล้างคำค้นหา</button></div>';
+                    htmlContent += `<div class="km-inline-toolbar">${backButtonHtml}<label for="menuSearch" class="sr-only">ค้นหาหมวดย่อย</label><input id="menuSearch" type="search" autocomplete="off" placeholder="พิมพ์ชื่อหมวด..." class="p-2 border border-gray-300 rounded-lg" aria-controls="subMenuGrid" aria-describedby="menuCount"><button id="clearMenuSearch" type="button" class="px-3 py-2 rounded-lg border border-gray-300 bg-white">ล้างคำค้นหา</button><p id="menuCount" class="km-inline-count" role="status">หมวดทั้งหมด ${subMenuData[contentId].length} รายการ</p></div>`;
                 }
-                htmlContent += `<p id="menuCount" class="text-sm text-gray-600 mb-3" role="status">หมวดทั้งหมด ${subMenuData[contentId].length} รายการ</p>`;
                 htmlContent += '<div id="subMenuGrid" class="menu-card-grid">';
                 subMenuData[contentId].forEach(item => {
                     const imageUrl = item.imageUrl || defaultImageUrl;
@@ -3315,16 +3319,12 @@
                 await loadMenuPublishedDocuments(authSessionGeneration,firebaseBatches);
                 if(navigationRequest!==latestNavigationRequest)return;
                 const visibleCategoryDocuments=mergedCategoryDocuments(contentId);
-                htmlContent += '<div class="mb-3 flex items-center gap-3 flex-wrap"><button id="refreshDocumentCatalog" type="button" class="px-3 py-2 rounded-lg border border-gray-300 bg-white">↻ อัปเดตรายการเอกสาร</button><span id="refreshDocumentStatus" role="status" class="text-sm text-gray-600"></span></div>';
+                htmlContent += `<div class="km-inline-toolbar">${backButtonHtml}<button id="refreshDocumentCatalog" type="button" class="px-3 py-2 rounded-lg border border-gray-300 bg-white">↻ อัปเดตรายการเอกสาร</button><span id="refreshDocumentStatus" role="status" class="text-sm text-gray-600"></span>${Array.isArray(visibleCategoryDocuments) && visibleCategoryDocuments.length > 0 ? `<p id="documentCount" class="km-inline-count" role="status">เอกสารทั้งหมด ${visibleCategoryDocuments.length} รายการ</p>` : ''}</div>`;
 
                 if (Array.isArray(visibleCategoryDocuments) && visibleCategoryDocuments.length > 0) {
                     // Renders a list of documents
-                    htmlContent += `<h3 class="text-xl font-semibold text-gray-700 mb-5">รายการเอกสารสำหรับ ${escapeHtml(title)}</h3>`;
-                    htmlContent += `<p id="documentCount" class="text-sm text-gray-600 mb-3" role="status">เอกสารทั้งหมด ${visibleCategoryDocuments.length} รายการ</p>`;
-                    htmlContent += `<div class="mb-4"><label for="documentSort" class="block text-sm font-semibold text-gray-700 mb-2">เรียงลำดับเอกสาร</label><select id="documentSort" class="w-full p-3 border border-gray-300 rounded-lg"><option value="original">ตามลำดับเดิม</option><option value="asc">ชื่อ ก–ฮ</option><option value="desc">ชื่อ ฮ–ก</option></select></div>`;
-                    htmlContent += `<div class="mb-3"><button id="resetDocumentFilters" type="button" class="px-3 py-2 rounded-lg border border-gray-300 bg-white">ล้างตัวกรองและการเรียงลำดับ</button></div>`;
-                    htmlContent += `<div class="mb-3"><label class="inline-flex items-center gap-2"><input id="favoritesOnly" type="checkbox"> แสดงเฉพาะรายการโปรด</label></div>`;
-                    htmlContent += `<div class="mb-4"><label for="documentSearch" class="block text-sm font-semibold text-gray-700 mb-2">ค้นหาเอกสารในหมวดนี้</label><input id="documentSearch" type="search" autocomplete="off" placeholder="พิมพ์ชื่อเอกสาร..." class="w-full p-3 border border-gray-300 rounded-lg" aria-controls="documentList" aria-describedby="documentCount"><button id="clearDocumentSearch" type="button" class="mt-2 px-3 py-2 rounded-lg border border-gray-300 bg-white">ล้างคำค้นหา</button></div>`;
+                    htmlContent += `<h3 class="text-xl font-semibold text-gray-700 mb-4">รายการเอกสารสำหรับ ${escapeHtml(title)}</h3>`;
+                    htmlContent += `<div class="km-inline-toolbar"><label for="documentSearch" class="sr-only">ค้นหาเอกสารในหมวดนี้</label><input id="documentSearch" type="search" autocomplete="off" placeholder="พิมพ์ชื่อเอกสาร..." class="p-2 border border-gray-300 rounded-lg" aria-controls="documentList" aria-describedby="documentCount"><button id="clearDocumentSearch" type="button" class="px-3 py-2 rounded-lg border border-gray-300 bg-white">ล้างคำค้นหา</button><label for="documentSort" class="sr-only">เรียงลำดับเอกสาร</label><select id="documentSort" class="p-2 border border-gray-300 rounded-lg" style="flex:0 1 160px"><option value="original">ตามลำดับเดิม</option><option value="asc">ชื่อ ก–ฮ</option><option value="desc">ชื่อ ฮ–ก</option></select><label class="inline-flex items-center gap-2"><input id="favoritesOnly" type="checkbox"> รายการโปรด</label><button id="resetDocumentFilters" type="button" class="px-3 py-2 rounded-lg border border-gray-300 bg-white">ล้างตัวกรอง</button></div>`;
                     htmlContent += `<div id="documentList" class="space-y-3">`;
                     visibleCategoryDocuments.forEach((doc, originalIndex) => {
                         htmlContent += `

@@ -2709,6 +2709,35 @@ body[data-workspace="admin"] .content-topbar {
 .sidebar-backdrop {
   z-index: 70;
 }
+.km-inline-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.km-inline-toolbar .btn-back {
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+.km-inline-toolbar input[type="search"],
+.km-inline-toolbar select {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin: 0;
+}
+.km-inline-toolbar button,
+.km-inline-toolbar label {
+  margin: 0;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.km-inline-toolbar .km-inline-count {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-muted, #475569);
+  white-space: nowrap;
+}
 .mobile-bottom-nav {
   z-index: 45;
 }
