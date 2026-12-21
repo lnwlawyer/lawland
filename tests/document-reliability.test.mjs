@@ -1,7 +1,8 @@
+import { readAppSource } from './helpers/app-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const html = readAppSource();
 test('empty document categories are cached and displayed as empty', () => {
   assert.ok(html.includes("if (!documentData[contentId]) documentData[contentId] = [];"));
   assert.ok(html.includes("Array.isArray(visibleCategoryDocuments) && visibleCategoryDocuments.length > 0"));

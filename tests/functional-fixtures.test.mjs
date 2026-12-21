@@ -1,9 +1,10 @@
+import { readAppSource } from './helpers/app-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const html = readAppSource();
 function functionSource(name, nextName) {
   const start = html.indexOf('        ' + (name === 'fetchData' ? 'async ' : '') + 'function ' + name + '(');
   const end = html.indexOf('        function ' + nextName + '(', start);

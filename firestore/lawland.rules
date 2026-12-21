@@ -16,12 +16,17 @@ service cloud.firestore {
   function validDocument() {
    let d=request.resource.data;
    return d.keys().hasAll(['title','category','url','description','status','version','updatedBy','updatedAt'])
-    && d.keys().hasOnly(['title','category','url','description','status','version','updatedBy','updatedAt'])
+    && d.keys().hasOnly(['title','category','url','description','status','version','updatedBy','updatedAt','docNumber','buddhistYear','legalStatus','tags','supersededBy'])
     && d.title is string && d.title.size()>0 && d.title.size()<=180
     && d.category is string && d.category.size()>0 && d.category.size()<=100
     && d.url is string && d.url.size()<=1500 && d.url.matches('https://.+')
     && d.description is string && d.description.size()>0 && d.description.size()<=2000
     && d.status in ['draft','published','trashed']
+    && (!('docNumber' in d) || (d.docNumber is string && d.docNumber.size()<=100))
+    && (!('buddhistYear' in d) || (d.buddhistYear is int && d.buddhistYear>=2400 && d.buddhistYear<=2700))
+    && (!('legalStatus' in d) || d.legalStatus in ['active','amended','repealed'])
+    && (!('tags' in d) || (d.tags is list && d.tags.size()<=10))
+    && (!('supersededBy' in d) || (d.supersededBy is string && d.supersededBy.size()<=1500 && (d.supersededBy=='' || d.supersededBy.matches('https://.+'))))
     && d.version is int && d.version>0
     && d.updatedBy==request.auth.uid && d.updatedAt==request.time;
   }
@@ -56,6 +61,95 @@ service cloud.firestore {
    allow create: if admin() && validDocument() && request.resource.data.version==1;
    allow update: if admin() && validDocument() && resource.data.version is int && request.resource.data.version==resource.data.version+1;
    allow delete: if admin() && resource.data.status=='trashed';
+  }
+  function validUserWorkspace() {
+   let d=request.resource.data;
+   return d.keys().hasAll(['recent','later','notes','updatedAt'])
+    && d.keys().hasOnly(['recent','later','notes','completedLessons','spacedReview','updatedAt'])
+    && d.recent is list && d.recent.size()<=20
+    && d.later is list && d.later.size()<=50
+    && d.notes is map && d.notes.size()<=100
+    && (!('completedLessons' in d) || (d.completedLessons is list && d.completedLessons.size()<=200))
+    && (!('spacedReview' in d) || (d.spacedReview is map && d.spacedReview.size()<=200))
+    && d.updatedAt==request.time;
+  }
+  match /userWorkspaces/{uid} {
+   allow get: if request.auth != null && request.auth.uid == uid;
+   allow list,delete: if false;
+   allow create,update: if request.auth != null && request.auth.uid == uid && validUserWorkspace();
+  }
+  function validKnowledgeArticle() {
+   let d=request.resource.data;
+   return d.keys().hasAll(['kind','title','summary','body','relatedDocUrl','tags','status','version','updatedBy','updatedAt'])
+    && d.keys().hasOnly(['kind','title','summary','body','relatedDocUrl','tags','status','version','updatedBy','updatedAt'])
+    && d.kind in ['case-brief','sop','faq']
+    && d.title is string && d.title.size()>0 && d.title.size()<=180
+    && d.summary is string && d.summary.size()>0 && d.summary.size()<=600
+    && d.body is string && d.body.size()>0 && d.body.size()<=12000
+    && d.relatedDocUrl is string && d.relatedDocUrl.size()<=1500 && (d.relatedDocUrl=='' || d.relatedDocUrl.matches('https://.+'))
+    && d.tags is list && d.tags.size()<=10
+    && d.status in ['draft','published','trashed']
+    && d.version is int && d.version>0
+    && d.updatedBy==request.auth.uid && d.updatedAt==request.time;
+  }
+  function validArticleComment() {
+   let d=request.resource.data;
+   return d.keys().hasAll(['body','authorUid','authorName','isAdmin','replyToNumber','replyToAuthor','createdAt'])
+    && d.keys().hasOnly(['body','authorUid','authorName','isAdmin','replyToNumber','replyToAuthor','createdAt'])
+    && d.body is string && d.body.size()>=2 && d.body.size()<=2000
+    && d.authorUid is string && d.authorUid.size()>0
+    && d.authorName is string && d.authorName.size()>0 && d.authorName.size()<=120
+    && d.isAdmin is bool
+    && d.replyToNumber is int && d.replyToNumber>=0 && d.replyToNumber<=10000
+    && d.replyToAuthor is string && d.replyToAuthor.size()<=120
+    && d.createdAt==request.time;
+  }
+  match /knowledgeArticles/{articleId} {
+   allow get,list: if admin() || resource.data.status=='published';
+   allow create: if (admin() || (request.auth != null && request.resource.data.status=='draft')) && validKnowledgeArticle() && request.resource.data.version==1;
+   allow update: if admin() && validKnowledgeArticle() && resource.data.version is int && request.resource.data.version==resource.data.version+1;
+   allow delete: if admin() && resource.data.status=='trashed';
+   match /comments/{commentId} {
+    allow get,list: if true;
+    allow create: if request.auth != null && validArticleComment() && request.resource.data.authorUid==request.auth.uid && request.resource.data.isAdmin==admin();
+    allow update: if false;
+    allow delete: if admin() || (request.auth != null && resource.data.authorUid==request.auth.uid);
+   }
+  }
+  function validSearchTelemetry() {
+   let d=request.resource.data;
+   return d.keys().hasAll(['query','resultCount','createdAt'])
+    && d.keys().hasOnly(['query','resultCount','createdAt'])
+    && d.query is string && d.query.size()>=2 && d.query.size()<=120
+    && d.resultCount is int && d.resultCount>=0 && d.resultCount<=5000
+    && d.createdAt==request.time;
+  }
+  match /kmSearchTelemetry/{entryId} {
+   allow create: if request.auth != null && validSearchTelemetry();
+   allow get,list,delete: if admin();
+   allow update: if false;
+  }
+  function validLegalQuestion() {
+   let d=request.resource.data;
+   return d.keys().hasAll(['title','detail','category','tags','status','answer','answerDocUrl','askedBy','askedByName','answeredBy','createdAt','updatedAt'])
+    && d.keys().hasOnly(['title','detail','category','tags','status','answer','answerDocUrl','askedBy','askedByName','answeredBy','createdAt','updatedAt','pinned','helpfulCount'])
+    && d.title is string && d.title.size()>=5 && d.title.size()<=180
+    && d.detail is string && d.detail.size()>=5 && d.detail.size()<=3000
+    && d.category is string && d.category.size()<=100
+    && d.tags is list && d.tags.size()<=8
+    && d.status in ['open','answered','closed']
+    && d.answer is string && d.answer.size()<=6000
+    && d.answerDocUrl is string && d.answerDocUrl.size()<=1500 && (d.answerDocUrl=='' || d.answerDocUrl.matches('https://.+'))
+    && d.askedBy is string && d.askedBy.size()>0
+    && d.askedByName is string && d.askedByName.size()>0 && d.askedByName.size()<=120
+    && d.answeredBy is string && d.answeredBy.size()<=120
+    && d.updatedAt==request.time;
+  }
+  match /legalQuestions/{questionId} {
+   allow get,list: if true;
+   allow create: if request.auth != null && validLegalQuestion() && request.resource.data.askedBy==request.auth.uid && request.resource.data.status=='open' && request.resource.data.answer=='' && request.resource.data.createdAt==request.time;
+   allow update: if admin() && validLegalQuestion() && request.resource.data.askedBy==resource.data.askedBy && request.resource.data.createdAt==resource.data.createdAt;
+   allow delete: if admin();
   }
   match /{document=**} { allow read,write: if false; }
  }

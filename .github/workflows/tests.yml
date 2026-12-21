@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'styles/**'
+      - 'src/**'
+      - '*.mjs'
+      - 'admin-*.html'
       - 'manifest.json'
       - 'service-worker.js'
       - 'tests/**'
@@ -22,5 +26,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Syntax check ES modules
+        run: npm run check
       - name: Run source regression suite
-        run: node --test tests/*.test.mjs
+        run: npm test

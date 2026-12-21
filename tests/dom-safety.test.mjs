@@ -1,7 +1,8 @@
+import { readAppSource } from './helpers/app-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const html=readAppSource();
 test('sheet-derived fields are escaped at render sinks',()=>{
  for(const expression of ['escapeHtml(item.menuId)','escapeHtml(item.menuTitle)','escapeHtml(item.subMenuId)','escapeHtml(item.subMenuTitle)','escapeHtml(doc.docName)','escapeHtml(title)']) {
   assert.ok(html.includes(expression),expression);

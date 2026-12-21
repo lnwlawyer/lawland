@@ -1,4 +1,5 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+import { readAppSource } from './helpers/app-source.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const html=readAppSource();
 test('document list shows read and favorite immediately and groups secondary actions',()=>{
  const start=html.indexOf('visibleCategoryDocuments.forEach((doc, originalIndex)');
  const end=html.indexOf('htmlContent += `</div>',start);

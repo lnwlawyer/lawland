@@ -1,7 +1,8 @@
+import { readAppSource } from './helpers/app-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const html=readAppSource();
 test('remote fetch uses abort signal and finite timeout',()=>{
  assert.ok(html.includes('new AbortController()'));
  assert.ok(html.includes('setTimeout(() => controller.abort(), 15000)'));

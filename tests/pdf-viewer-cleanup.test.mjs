@@ -1,4 +1,5 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+import { readAppSource } from './helpers/app-source.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const html=readAppSource();
 test('viewer close event releases both PDF frames regardless of close mechanism',()=>{
  const start=html.indexOf("const documentViewer = document.getElementById('documentViewer');");
  const end=html.indexOf("document.getElementById('readerSaveLater')",start);

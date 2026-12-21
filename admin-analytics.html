@@ -1,0 +1,71 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LawLand — แดชบอร์ดวิเคราะห์ KM (Analytics)</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preload" as="style" href="./styles/admin.css"><link rel="modulepreload" href="./src/admin-ui.mjs"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="./styles/admin.css"></head><body><main><header class="admin-topbar"><h1>แดชบอร์ดวิเคราะห์ KM — LawLand</h1><nav class="admin-nav" aria-label="เมนูผู้ดูแลระบบ"><a href="./index.html">กลับหน้าหลัก</a><a href="./admin-documents.html">จัดการเอกสาร</a><a href="./admin-menus.html">จัดการเมนู</a><a href="./admin-articles.html">คลังบทความ KM</a><a href="./admin-analytics.html" aria-current="page">วิเคราะห์ KM</a></nav></header><div class="admin-intro"><p>ติดตามคำค้นหาที่ผู้ใช้งานหาไม่พบ (Zero-Result Gaps) และคำค้นหายอดนิยม เพื่อวางแผนรวบรวมเอกสารและจัดทำบทความ KM ได้ตรงจุด</p><p class="muted">ข้อมูลคำค้นหาเป็นแบบไม่ระบุตัวตน (Anonymized) และจำกัดสิทธิ์การดูเฉพาะผู้ดูแลระบบ (Admin)</p></div><p id="status" role="status">กำลังตรวจสอบสิทธิ์…</p><section id="analyticsPanel" hidden><h2>ภาพรวมสถิติการค้นหา</h2><p id="kpiSummary" role="status"></p><button type="button" id="refreshAnalytics">อัปเดตข้อมูลล่าสุด</button><button type="button" id="exportAnalyticsCsv" disabled>ส่งออกรายงาน CSV</button><h3>คำค้นหาที่ไม่พบเอกสาร (Knowledge Gaps)</h3><div id="zeroResultList"></div><h3>คำค้นหายอดนิยม (Top Queries)</h3><div id="topQueriesList"></div></section></main><script type="module">
+import {aggregateSearchInsights,buildAnalyticsCsv} from './src/km-intelligence.mjs';
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+import {getFirestore,collection,getDocs,query,limit} from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+const app=initializeApp({apiKey:'AIzaSyD47rhbngXw3LXIsYa97OsKpuBA28c7faw',authDomain:'land-law-ea2bb.firebaseapp.com',projectId:'land-law-ea2bb',appId:'1:857909535391:web:d6bc0679725d5f557a38aa'});
+const auth=getAuth(app),db=getFirestore(app);
+const field=id=>document.getElementById(id);
+const status=field('status'),panel=field('analyticsPanel');
+let authorizedUid=null,authGeneration=0,latestInsights=null;
+
+function renderQueryList(container,items,emptyText,isGap){
+ container.replaceChildren();
+ if(!items.length){const p=document.createElement('p');p.className='muted';p.textContent=emptyText;container.append(p);return}
+ for(const item of items){
+  const article=document.createElement('article');
+  const strong=document.createElement('strong');
+  strong.textContent=item.query+' — ค้นหา '+item.count+' ครั้ง'+(isGap?' (ไม่พบเอกสาร)':(item.zeroCount?' · ไม่พบ '+item.zeroCount+' ครั้ง':''));
+  article.append(strong);
+  if(isGap){
+   const link=document.createElement('a');
+   link.href='./admin-documents.html';
+   link.textContent='ไปเพิ่มเอกสาร';
+   article.append(link);
+  }
+  container.append(article);
+ }
+}
+
+async function loadAnalytics(){
+ if(!authorizedUid||auth.currentUser?.uid!==authorizedUid)return;
+ field('refreshAnalytics').disabled=true;
+ status.textContent='กำลังโหลดสถิติการค้นหา…';
+ try{
+  const snap=await getDocs(query(collection(db,'kmSearchTelemetry'),limit(300)));
+  if(auth.currentUser?.uid!==authorizedUid)return;
+  const events=snap.docs.map(d=>d.data());
+  latestInsights=aggregateSearchInsights(events,{topLimit:20});
+  field('kpiSummary').textContent='จำนวนการค้นหาที่บันทึก '+latestInsights.totalSearches+' ครั้ง · ค้นหาไม่พบ '+latestInsights.zeroResultCount+' ครั้ง ('+latestInsights.zeroResultRate+'%)';
+  renderQueryList(field('zeroResultList'),latestInsights.zeroResultGaps,'ยังไม่พบคำค้นหาที่ไม่มีเอกสารรองรับ',true);
+  renderQueryList(field('topQueriesList'),latestInsights.topQueries,'ยังไม่มีข้อมูลคำค้นหาในระบบ',false);
+  field('exportAnalyticsCsv').disabled=latestInsights.totalSearches===0;
+  status.textContent='โหลดข้อมูลวิเคราะห์ KM เรียบร้อยแล้ว';
+ }catch(e){status.textContent='โหลดสถิติไม่สำเร็จ: '+(e.code||e.message||'unknown')}
+ finally{field('refreshAnalytics').disabled=false}
+}
+
+onAuthStateChanged(auth,async user=>{
+ const gen=++authGeneration;
+ authorizedUid=null;latestInsights=null;panel.hidden=true;field('exportAnalyticsCsv').disabled=true;
+ if(!user){status.textContent='กรุณาเข้าสู่ระบบ Google ที่หน้าหลักก่อน';return}
+ try{
+  const token=await user.getIdTokenResult(true);
+  if(gen!==authGeneration||auth.currentUser?.uid!==user.uid)return;
+  if(token.claims.admin!==true){status.textContent='บัญชีนี้ไม่มีสิทธิ์ Admin';return}
+  authorizedUid=user.uid;panel.hidden=false;
+  status.textContent='ยืนยันสิทธิ์ Admin แล้ว';
+  await loadAnalytics();
+ }catch(e){if(gen===authGeneration)status.textContent='ตรวจสอบสิทธิ์ไม่สำเร็จ: '+(e.code||'unknown')}
+});
+
+field('refreshAnalytics').addEventListener('click',()=>void loadAnalytics());
+field('exportAnalyticsCsv').addEventListener('click',()=>{
+ if(!latestInsights)return;
+ const blob=new Blob([buildAnalyticsCsv(latestInsights)],{type:'text/csv;charset=utf-8'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='lawland-km-analytics.csv';a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+</script><script type="module" src="./src/admin-ui.mjs"></script></body></html>

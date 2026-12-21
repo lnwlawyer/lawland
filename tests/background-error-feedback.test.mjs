@@ -1,4 +1,5 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+import { readAppSource } from './helpers/app-source.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const html=readAppSource();
 test('background metadata failures do not trigger global error banners',()=>{
  assert.ok(html.includes('async function fetchData(sheetName, { notifyOnError = true } = {})'));
  assert.ok(html.includes("if (notifyOnError) showMessage("));

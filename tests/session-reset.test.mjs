@@ -1,7 +1,8 @@
+import { readAppSource } from './helpers/app-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const html=readAppSource();
 const start=html.indexOf('function showLoginScreen()');
 const end=html.indexOf('function showError(',start);
 const logout=html.slice(start,end);

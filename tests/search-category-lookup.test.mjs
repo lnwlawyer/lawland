@@ -1,4 +1,5 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+import { readAppSource } from './helpers/app-source.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const html=readAppSource();
 test('global search builds a category title map once per render',()=>{
  const start=html.indexOf('function renderGlobalDocumentSearch()');
  const end=html.indexOf('function renderSidebar()',start);

@@ -1,8 +1,8 @@
 {
-  "name": "Land Law",
-  "short_name": "Land Law",
+  "name": "KM Land",
+  "short_name": "KM Land",
   "id": "./",
-  "description": "คู่มือปฏิบัติงานด้านที่ดิน",
+  "description": "คลังความรู้กฎหมายที่ดินและระบบพัฒนาความรู้เจ้าหน้าที่กรมที่ดิน",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -22,5 +22,11 @@
       "type": "image/png",
       "purpose": "any"
     }
+  ],
+  "lang": "th",
+  "dir": "ltr",
+  "categories": [
+    "productivity",
+    "reference"
   ]
 }

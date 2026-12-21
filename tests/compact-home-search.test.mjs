@@ -1,4 +1,5 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+import { readAppSource } from './helpers/app-source.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const html=readAppSource();
 test('home has side-by-side equal width document and category search',()=>{
  assert.ok(html.includes('class="home-search-pair"'));
  assert.ok(html.includes('grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)'));

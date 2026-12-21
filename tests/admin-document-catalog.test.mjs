@@ -1,7 +1,8 @@
+import { readAppSource } from './helpers/app-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const source=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const source=readAppSource();
 test('admin catalog is role gated and read only',()=>{
  assert.match(source,/contentId === 'admin-management' && verifiedAdmin/);
  assert.match(source,/adminDocumentCatalogButton/);

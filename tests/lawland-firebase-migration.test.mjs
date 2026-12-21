@@ -1,8 +1,9 @@
+import { readAppSource } from './helpers/app-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {lawlandFirebaseConfig} from '../firebase/lawland.config.mjs';
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const html=readAppSource();
 test('dedicated Firebase config has consistent project identifiers',()=>{
  assert.equal(lawlandFirebaseConfig.projectId,'land-law-ea2bb');
  assert.equal(lawlandFirebaseConfig.authDomain,'land-law-ea2bb.firebaseapp.com');

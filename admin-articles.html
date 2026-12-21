@@ -1,0 +1,151 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LawLand — คลังบทความ KM (สรุปฎีกา · SOP · FAQ)</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preload" as="style" href="./styles/admin.css"><link rel="modulepreload" href="./src/admin-ui.mjs"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="./styles/admin.css"></head><body><main><header class="admin-topbar"><h1>คลังบทความ KM — LawLand</h1><nav class="admin-nav" aria-label="เมนูผู้ดูแลระบบ"><a href="./index.html">กลับหน้าหลัก</a><a href="./admin-documents.html">จัดการเอกสาร</a><a href="./admin-menus.html">จัดการเมนู</a><a href="./admin-articles.html" aria-current="page">คลังบทความ KM</a><a href="./admin-analytics.html">วิเคราะห์ KM</a></nav></header><div class="admin-intro"><p>จัดทำและเผยแพร่สรุปคำพิพากษาฎีกา คู่มือปฏิบัติงาน (SOP) และคำถามที่พบบ่อย (FAQ) พร้อมเชื่อมโยงลิงก์เอกสารอ้างอิงในระบบ</p><p class="muted">บันทึกข้อมูลแบบตรวจสอบสิทธิ์ Admin และควบคุมเวอร์ชันธุรกรรมใน Firestore (คอลเลกชัน knowledgeArticles)</p></div><p id="status" role="status">กำลังตรวจสอบสิทธิ์…</p><section id="workspace" hidden><h2>เพิ่ม / แก้ไขบทความ KM</h2><form id="articleEditor"><input type="hidden" id="articleId"><input type="hidden" id="articleVersion"><label for="articleKind">ประเภทบทความ</label><select id="articleKind" required><option value="case-brief">สรุปคำพิพากษาฎีกา</option><option value="sop">คู่มือปฏิบัติงาน (SOP)</option><option value="faq">ถาม-ตอบ (FAQ)</option></select><label for="articleTitle">หัวข้อบทความ</label><input id="articleTitle" required maxlength="180" placeholder="เช่น สรุปฎีกาที่ 1245/2566 เรื่องการครอบครองปรปักษ์"><label for="articleSummary">บทสรุปย่อ (แสดงในหน้าค้นหา)</label><textarea id="articleSummary" required maxlength="600" rows="3" placeholder="สรุปประเด็นสำคัญใน 2–3 บรรทัด"></textarea><label for="articleBody">เนื้อหาฉบับเต็ม</label><textarea id="articleBody" required maxlength="12000" rows="8" placeholder="ระบุข้อเท็จจริง ข้อกฎหมาย แนววินิจฉัย หรือขั้นตอนปฏิบัติงาน..."></textarea><label for="articleRelatedDocUrl">ลิงก์เอกสารอ้างอิง HTTPS (ไม่บังคับ)</label><input id="articleRelatedDocUrl" type="url" maxlength="1500" placeholder="https://..."><label for="articleTags">แท็กคำสำคัญ (คั่นด้วย , หรือ ; สูงสุด 10 แท็ก)</label><input id="articleTags" maxlength="300" placeholder="เช่น ครอบครองปรปักษ์, โฉนดที่ดิน, มาตรา 1382"><button type="submit" id="saveArticle">บันทึกฉบับร่าง</button><button type="button" id="publishArticle">เผยแพร่บทความ</button><button type="button" id="resetArticle">เริ่มรายการใหม่</button></form></section><section id="inventory" hidden><h2>รายการบทความ KM ทั้งหมด</h2><label for="articleStatusFilter">สถานะ</label><select id="articleStatusFilter"><option value="all">ทุกสถานะ</option><option value="published">เผยแพร่แล้ว</option><option value="draft">ฉบับร่าง</option><option value="trashed">ถังขยะ</option></select><label for="articleSearch">ค้นหาบทความ</label><input id="articleSearch" type="search" maxlength="120" placeholder="พิมพ์หัวข้อหรือแท็ก"><p id="articleInventoryCount" role="status"></p><div id="articleList"></div></section></main><script type="module">
+import {ARTICLE_KIND_LABELS,validateArticlePayload} from './src/km-workspace.mjs';
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+import {getFirestore,collection,doc,getDocs,query,limit,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+const app=initializeApp({apiKey:'AIzaSyD47rhbngXw3LXIsYa97OsKpuBA28c7faw',authDomain:'land-law-ea2bb.firebaseapp.com',projectId:'land-law-ea2bb',appId:'1:857909535391:web:d6bc0679725d5f557a38aa'});
+const auth=getAuth(app),db=getFirestore(app);
+const field=id=>document.getElementById(id);
+const status=field('status'),workspace=field('workspace'),inventory=field('inventory'),form=field('articleEditor');
+let authorizedUid=null,records=[],authGeneration=0;
+
+const resetForm=()=>{form.reset();field('articleId').value='';field('articleVersion').value='';};
+
+function renderArticles(){
+ const list=field('articleList');list.replaceChildren();
+ const statusChosen=field('articleStatusFilter').value;
+ const term=field('articleSearch').value.trim().toLocaleLowerCase('th');
+ const filtered=records.filter(item=>{
+  if(statusChosen!=='all'&&item.status!==statusChosen)return false;
+  if(!term)return true;
+  const hay=[item.title,item.summary,ARTICLE_KIND_LABELS[item.kind]||'',...(Array.isArray(item.tags)?item.tags:[])].join(' ').toLocaleLowerCase('th');
+  return hay.includes(term);
+ });
+ field('articleInventoryCount').textContent='พบ '+filtered.length+' รายการ จากทั้งหมด '+records.length+' บทความ';
+ for(const entry of filtered){
+  const article=document.createElement('article'),title=document.createElement('strong');
+  const statusLabel=entry.status==='published'?'เผยแพร่แล้ว':entry.status==='trashed'?'ถังขยะ':'ฉบับร่าง';
+  title.textContent='['+(ARTICLE_KIND_LABELS[entry.kind]||entry.kind)+'] '+String(entry.title||'ไม่มีหัวข้อ')+' — '+statusLabel;
+  article.append(title);
+  if(entry.status!=='trashed'){
+   const edit=document.createElement('button');edit.type='button';edit.textContent='แก้ไข';
+   edit.addEventListener('click',()=>{
+    field('articleId').value=entry.id;
+    field('articleVersion').value=String(entry.version);
+    field('articleKind').value=entry.kind||'case-brief';
+    field('articleTitle').value=entry.title||'';
+    field('articleSummary').value=entry.summary||'';
+    field('articleBody').value=entry.body||'';
+    field('articleRelatedDocUrl').value=entry.relatedDocUrl||'';
+    field('articleTags').value=Array.isArray(entry.tags)?entry.tags.join(', '):'';
+    window.scrollTo(0,0);
+   });
+   article.append(edit);
+  }
+  const actions=entry.status==='trashed'?[['restore','กู้คืนเป็นฉบับร่าง'],['delete','ลบถาวร']]:[['unpublish','ยกเลิกเผยแพร่'],['trash','ย้ายไปถังขยะ']];
+  for(const [action,caption] of actions){
+   if(action==='unpublish'&&entry.status!=='published')continue;
+   const btn=document.createElement('button');btn.type='button';btn.textContent=caption;
+   btn.addEventListener('click',()=>void changeLifecycle(entry,action));
+   article.append(btn);
+  }
+  list.append(article);
+ }
+}
+
+async function loadArticles(){
+ if(!authorizedUid||auth.currentUser?.uid!==authorizedUid)return;
+ try{
+  const snap=await getDocs(query(collection(db,'knowledgeArticles'),limit(100)));
+  if(auth.currentUser?.uid!==authorizedUid)return;
+  records=snap.docs.map(d=>({id:d.id,...d.data()}));
+  renderArticles();
+ }catch(e){status.textContent='โหลดรายการบทความไม่สำเร็จ: '+(e.code||e.message||'unknown')}
+}
+
+async function writeArticle(publish){
+ const actor=auth.currentUser;
+ if(!authorizedUid||!actor||actor.uid!==authorizedUid)return;
+ const check=validateArticlePayload({
+  kind:field('articleKind').value,
+  title:field('articleTitle').value,
+  summary:field('articleSummary').value,
+  body:field('articleBody').value,
+  relatedDocUrl:field('articleRelatedDocUrl').value,
+  tags:field('articleTags').value,
+ });
+ if(!check.ok){status.textContent=check.errors.join(' · ');return}
+ const editing=Boolean(field('articleId').value);
+ const expectedVersion=Number(field('articleVersion').value);
+ const id=field('articleId').value||doc(collection(db,'knowledgeArticles')).id;
+ status.textContent='กำลังตรวจสอบสิทธิ์และบันทึกบทความ…';
+ field('saveArticle').disabled=field('publishArticle').disabled=true;
+ try{
+  const token=await actor.getIdTokenResult(true);
+  if(token.claims.admin!==true||auth.currentUser?.uid!==authorizedUid)throw Error('permission-denied');
+  await runTransaction(db,async tx=>{
+   const ref=doc(db,'knowledgeArticles',id),old=await tx.get(ref),version=old.exists()?old.data().version+1:1;
+   if(editing&&(!old.exists()||old.data().version!==expectedVersion))throw Error('stale-article');
+   if(!editing&&old.exists())throw Error('article-id-collision');
+   if(old.exists()&&old.data().status==='trashed')throw Error('restore-before-edit');
+   const nextStatus=publish?'published':(old.exists()&&old.data().status==='published'?'published':'draft');
+   tx.set(ref,{...check.payload,status:nextStatus,version,updatedBy:actor.uid,updatedAt:serverTimestamp()});
+  });
+  status.textContent=publish?'เผยแพร่บทความสำเร็จ':'บันทึกฉบับร่างสำเร็จ';
+  resetForm();
+  await loadArticles();
+ }catch(e){status.textContent='ไม่สามารถบันทึกบทความได้: '+(e.code||e.message||'unknown')}
+ finally{field('saveArticle').disabled=field('publishArticle').disabled=false}
+}
+
+async function changeLifecycle(entry,action){
+ const actor=auth.currentUser;
+ if(!authorizedUid||!actor||actor.uid!==authorizedUid)return;
+ const promptMsg={unpublish:'ยกเลิกเผยแพร่บทความนี้?',trash:'ย้ายบทความนี้ไปถังขยะ?',restore:'กู้คืนบทความนี้เป็นฉบับร่าง?',delete:'ลบบทความนี้ถาวร?'}[action];
+ if(!promptMsg||!window.confirm(promptMsg))return;
+ if(action==='delete'&&window.prompt('พิมพ์คำว่า ลบถาวร เพื่อยืนยัน')!=='ลบถาวร')return;
+ status.textContent='กำลังดำเนินการ…';
+ try{
+  const token=await actor.getIdTokenResult(true);
+  if(token.claims.admin!==true||auth.currentUser?.uid!==authorizedUid)throw Error('permission-denied');
+  const ref=doc(db,'knowledgeArticles',entry.id);
+  await runTransaction(db,async tx=>{
+   const snap=await tx.get(ref);
+   if(!snap.exists()||snap.data().version!==entry.version||snap.data().status!==entry.status)throw Error('stale-article');
+   const prev=snap.data();
+   if(action==='delete'){
+    if(prev.status!=='trashed')throw Error('must-trash-first');
+    tx.delete(ref);
+   }else{
+    const target=action==='unpublish'?'draft':action==='trash'?'trashed':'draft';
+    tx.update(ref,{status:target,version:prev.version+1,updatedBy:actor.uid,updatedAt:serverTimestamp()});
+   }
+  });
+  status.textContent='ดำเนินการสำเร็จ';
+  resetForm();
+  await loadArticles();
+ }catch(e){status.textContent='ไม่สามารถดำเนินการได้: '+(e.code||e.message||'unknown')}
+}
+
+onAuthStateChanged(auth,async user=>{
+ const gen=++authGeneration;
+ authorizedUid=null;resetForm();records=[];field('articleList').replaceChildren();
+ workspace.hidden=inventory.hidden=true;
+ if(!user){status.textContent='กรุณาเข้าสู่ระบบ Google ที่หน้าหลักก่อน';return}
+ try{
+  const token=await user.getIdTokenResult(true);
+  if(gen!==authGeneration||auth.currentUser?.uid!==user.uid)return;
+  if(token.claims.admin!==true){status.textContent='บัญชีนี้ไม่มีสิทธิ์ Admin';return}
+  authorizedUid=user.uid;workspace.hidden=inventory.hidden=false;
+  status.textContent='ยืนยันสิทธิ์ Admin แล้ว';
+  await loadArticles();
+ }catch(e){if(gen===authGeneration)status.textContent='ตรวจสอบสิทธิ์ไม่สำเร็จ: '+(e.code||'unknown')}
+});
+
+form.addEventListener('submit',e=>{e.preventDefault();void writeArticle(false)});
+field('publishArticle').addEventListener('click',()=>void writeArticle(true));
+field('resetArticle').addEventListener('click',resetForm);
+field('articleStatusFilter').addEventListener('change',renderArticles);
+field('articleSearch').addEventListener('input',renderArticles);
+</script><script type="module" src="./src/admin-ui.mjs"></script></body></html>

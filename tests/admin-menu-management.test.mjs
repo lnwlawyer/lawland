@@ -1,8 +1,9 @@
+import { readAppSource } from './helpers/app-source.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {mergeMenuCatalog} from '../menu-catalog.mjs';
 const rules=readFileSync(new URL('../firestore/lawland.rules',import.meta.url),'utf8');
 const admin=readFileSync(new URL('../admin-menus.html',import.meta.url),'utf8');
-const app=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const app=readAppSource();
 const docs=readFileSync(new URL('../admin-documents.html',import.meta.url),'utf8');
 test('overlay retains original Sheets records and applies main/sub edits and order',()=>{
  const original=[{menuId:'a',menuTitle:'เดิม',menuOrder:10},{menuId:'b',menuTitle:'รอง',menuOrder:20}];

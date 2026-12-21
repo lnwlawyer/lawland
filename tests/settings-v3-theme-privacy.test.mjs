@@ -1,7 +1,8 @@
+import { readAppSource } from './helpers/app-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const html=readAppSource();
 test('original green, blue and dark theme palettes remain available',()=>{
  for(const name of ['mint','blue','dark']) assert.ok(html.includes("            "+name+": {"));
  for(const name of ['เขียวมินต์','น้ำเงิน','ธีมมืด']) assert.ok(html.includes(name));

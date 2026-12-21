@@ -1,7 +1,8 @@
+import { readAppSource } from './helpers/app-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const html = readAppSource();
 test('Admin menu appears below About only for verified Admin', () => {
  const a = html.indexOf('staticMenus.forEach(item =>');
  const b = html.indexOf('if (verifiedAdmin) {', a);

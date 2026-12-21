@@ -1,7 +1,8 @@
+import { readAppSource } from './helpers/app-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const html = readAppSource();
 test('settings v2 validates locally persisted preferences', () => {
  assert.ok(html.includes("const SETTINGS_KEY = 'lawland-settings-v2'"));
  assert.ok(html.includes("['small', 'normal', 'large'].includes(saved.fontSize)"));

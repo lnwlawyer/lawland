@@ -1,7 +1,8 @@
+import { readAppSource } from './helpers/app-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const html=readAppSource();
 test('global document search is available as a compact sidebar option',()=>{
  assert.ok(html.includes('data-content-id="global-search"'));
  assert.ok(html.includes('id="globalDocumentSearch"'));

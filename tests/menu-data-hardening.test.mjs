@@ -1,8 +1,9 @@
+import { readAppSource } from './helpers/app-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const html=readAppSource();
 const start=html.indexOf('function buildDataStructures(');
 const end=html.indexOf('function escapeHtml(',start);
 const src=html.slice(start,end);

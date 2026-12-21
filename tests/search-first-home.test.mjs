@@ -1,4 +1,5 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+import { readAppSource } from './helpers/app-source.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const html=readAppSource();
 test('home keeps categories while providing a prominent cross-category search',()=>{
  assert.ok(html.includes("contentId === 'home'"));
  assert.ok(html.includes('id="homeDocumentSearchForm"'));

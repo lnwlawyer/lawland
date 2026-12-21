@@ -1,5 +1,6 @@
+import { readAppSource } from './helpers/app-source.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-const s=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const s=readAppSource();
 test('submenu shows a visible Firebase error without hiding Sheets documents',()=>{
  assert.match(s,/firebaseSearchLoadState==='error'/);
  assert.match(s,/ไม่สามารถโหลดเอกสาร Firebase ได้ในขณะนี้ เอกสารจากคลังเดิมยังใช้งานได้/);

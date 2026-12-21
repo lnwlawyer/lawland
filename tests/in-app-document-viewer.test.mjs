@@ -1,8 +1,9 @@
+import { readAppSource } from './helpers/app-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const html=readAppSource();
 const match=html.match(/function documentEmbedUrl\(value\) \{[\s\S]*?\n        \}/);
 assert.ok(match,'documentEmbedUrl is present');
 const safeExternalUrl=value=>{try{const u=new URL(String(value),'https://lnwlawyer.github.io/lawland/');return ['https:','http:'].includes(u.protocol)?u.href:'';}catch{return '';}};

@@ -1,7 +1,8 @@
+import { readAppSource } from './helpers/app-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const html=readAppSource();
 test('document sorting supports original, ascending and descending Thai titles',()=>{
  assert.ok(html.includes('id="documentSort"'));
  for(const option of ['value="original"','value="asc"','value="desc"'])assert.ok(html.includes(option));
