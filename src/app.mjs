@@ -1364,7 +1364,7 @@
                 miscBox.append(d1, d2, d3);
             }
             refreshMisconception();
-            body.append(qcSec, miscBox, chkSec, decSec, colSec);
+            body.append(qcSec, miscBox, chkSec);
             const studioPanel = document.createElement('details');
             studioPanel.id = 'kmQuickCardStudio';
             studioPanel.className = 'km-composer-box';
