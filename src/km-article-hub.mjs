@@ -48,8 +48,8 @@ export function buildArticleSummaryMeta(article, commentCount = 0) {
 export const DEFAULT_STUDY_TOPICS = Object.freeze([
     {
         id: 'topic-inheritance',
-        group: 'จดทะเบียนสิทธิและนิติกรรม',
-        label: '1 · โอนมรดกที่ดิน',
+        group: 'หมวด 1 · มรดก',
+        label: '00 · โอนมรดกที่ดิน (มีคำสั่งศาล)',
         quickCardId: 'qc-3',
         checklistId: 'chk-inheritance',
         collectionId: 'col-inheritance',
@@ -57,8 +57,8 @@ export const DEFAULT_STUDY_TOPICS = Object.freeze([
     },
     {
         id: 'topic-sbt',
-        group: 'ภาษีและค่าธรรมเนียม',
-        label: '2 · ภาษีธุรกิจเฉพาะ 3.3%',
+        group: 'หมวด 7 · กรณีอื่น ๆ',
+        label: '00 · ภาษีธุรกิจเฉพาะ 3.3%',
         quickCardId: 'qc-2',
         checklistId: 'chk-mortgage',
         collectionId: 'col-mortgage',
@@ -66,8 +66,8 @@ export const DEFAULT_STUDY_TOPICS = Object.freeze([
     },
     {
         id: 'topic-adverse',
-        group: 'กรรมสิทธิ์และสิทธิครอบครอง',
-        label: '3 · ครอบครองปรปักษ์',
+        group: 'หมวด 3 · เช่า / ได้มาโดยการครอบครอง',
+        label: '00 · ครอบครองปรปักษ์ 10 ปี',
         quickCardId: 'qc-1',
         checklistId: 'chk-inheritance',
         collectionId: 'col-inheritance',
@@ -75,18 +75,21 @@ export const DEFAULT_STUDY_TOPICS = Object.freeze([
     },
 ]);
 
-export const ALL_STUDY_TOPICS = Object.freeze([
-    ...DEFAULT_STUDY_TOPICS,
-    ...QUICK_CARDS_100.map((c) => Object.freeze({
-        id: `topic-${c.id}`,
-        group: c.series || 'การ์ดสรุป',
-        label: c.tabLabel || c.headline || c.id,
-        quickCardId: c.id,
-        checklistId: 'chk-inheritance',
-        collectionId: 'col-inheritance',
-        decisionId: 'dt-inherit',
-    })),
-]);
+const EXTENDED_QUICKCARD_TOPICS = QUICK_CARDS_100.map((c) => Object.freeze({
+    id: `topic-${c.id}`,
+    group: c.series || 'การ์ดสรุป',
+    label: c.tabLabel || c.headline || c.id,
+    quickCardId: c.id,
+    checklistId: 'chk-inheritance',
+    collectionId: 'col-inheritance',
+    decisionId: 'dt-inherit',
+}));
+
+export const ALL_STUDY_TOPICS = Object.freeze(
+    [...DEFAULT_STUDY_TOPICS, ...EXTENDED_QUICKCARD_TOPICS].sort((a, b) =>
+        String(a.group || '').localeCompare(String(b.group || ''), 'th')
+    )
+);
 
 export function groupStudyTopics(topics = DEFAULT_STUDY_TOPICS) {
     const groups = new Map();

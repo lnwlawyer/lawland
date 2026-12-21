@@ -1152,7 +1152,9 @@
                 if (!qcGroups.has(grp)) qcGroups.set(grp, []);
                 qcGroups.get(grp).push({ card: c, idx });
             });
-            qcGroups.forEach((items, grp) => {
+            Array.from(qcGroups.entries())
+                .sort(([a], [b]) => a.localeCompare(b, 'th'))
+                .forEach(([grp, items]) => {
                 const og = document.createElement('optgroup');
                 og.label = grp;
                 items.forEach(({ card: c, idx }) => {

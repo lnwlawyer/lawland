@@ -6,8 +6,8 @@ import { QUICK_CARDS_100 } from './km-quickcards-100.mjs';
 export const DEFAULT_QUICK_CARDS = Object.freeze([
   Object.freeze({
     id: 'qc-1',
-    series: 'ครอบครองปรปักษ์ · EP01',
-    tabLabel: '1 · หลักเกณฑ์ 10 ปี',
+    series: 'หมวด 3 · เช่า / ได้มาโดยการครอบครอง',
+    tabLabel: '00 · ครอบครองปรปักษ์ 10 ปี',
     sectionBadge: 'ป.พ.พ. ม. 1382',
     headline: 'ครอบครองปรปักษ์ต้องครบ 4 เงื่อนไข',
     points: Object.freeze([
@@ -19,8 +19,8 @@ export const DEFAULT_QUICK_CARDS = Object.freeze([
   }),
   Object.freeze({
     id: 'qc-2',
-    series: 'โอนมรดกที่ดิน · EP02',
-    tabLabel: '2 · ผู้จัดการมรดก',
+    series: 'หมวด 1 · มรดก',
+    tabLabel: '00 · ผู้จัดการมรดกตามคำสั่งศาล',
     sectionBadge: 'ป.ที่ดิน ม. 82',
     headline: 'มีคำสั่งศาลแล้ว โอนได้ไม่ต้องประกาศ 30 วัน',
     points: Object.freeze([
@@ -32,8 +32,8 @@ export const DEFAULT_QUICK_CARDS = Object.freeze([
   }),
   Object.freeze({
     id: 'qc-3',
-    series: 'อายัดที่ดิน · EP03',
-    tabLabel: '3 · ระยะเวลาอายัด',
+    series: 'หมวด 4 · การอายัด',
+    tabLabel: '00 · ระยะเวลาอายัดที่ดิน 30 วัน',
     sectionBadge: 'ป.ที่ดิน ม. 83',
     headline: 'การขออายัดที่ดินมีผลคุ้มครองชั่วคราว 30 วัน',
     points: Object.freeze([
