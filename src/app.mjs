@@ -578,25 +578,43 @@
             }
         }
         const articleCommentsCache = new Map();
-        async function loadArticleComments(articleId, forceRefresh = false) {
-            if (!articleId || !contentDb) return [];
-            if (!forceRefresh && articleCommentsCache.has(articleId)) return articleCommentsCache.get(articleId);
+        function documentCommentKey(url) {
+            const raw = String(url || '').trim();
+            let h1 = 0x811c9dc5;
+            let h2 = 0x811c9dc5;
+            for (let i = 0; i < raw.length; i++) {
+                const c = raw.charCodeAt(i);
+                h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+                h2 = Math.imul(h2 ^ (c + i), 0x01000193) >>> 0;
+            }
+            return 'doc_' + h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+        }
+        async function loadComments(parentCollection, parentId, forceRefresh = false) {
+            if (!parentCollection || !parentId || !contentDb) return [];
+            const cacheKey = `${parentCollection}:${parentId}`;
+            if (!forceRefresh && articleCommentsCache.has(cacheKey)) return articleCommentsCache.get(cacheKey);
             const session = authSessionGeneration;
             try {
-                const snap = await getDocs(query(collection(contentDb, 'knowledgeArticles', articleId, 'comments'), limit(60)));
+                const snap = await getDocs(query(collection(contentDb, parentCollection, parentId, 'comments'), limit(60)));
                 if (session !== authSessionGeneration) return [];
                 const sorted = sortArticleComments(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-                articleCommentsCache.set(articleId, sorted);
+                articleCommentsCache.set(cacheKey, sorted);
                 return sorted;
             } catch {
                 return [];
             }
         }
+        async function loadArticleComments(articleId, forceRefresh = false) {
+            return loadComments('knowledgeArticles', articleId, forceRefresh);
+        }
         function renderArticleCommentsSection(articleId, hostEl, comments, summaryEl) {
+            return renderCommentsSection('knowledgeArticles', articleId, hostEl, comments, summaryEl, '💬 ความคิดเห็นต่อบทความ');
+        }
+        function renderCommentsSection(parentCollection, parentId, hostEl, comments, summaryEl, summaryLabel = '💬 ความคิดเห็นต่อบทความ') {
             if (!hostEl) return;
             hostEl.replaceChildren();
             if (summaryEl) {
-                summaryEl.textContent = '💬 ความคิดเห็นต่อบทความ (' + comments.length + ')';
+                summaryEl.textContent = `${summaryLabel} (${comments.length})`;
             }
 
             const listWrap = document.createElement('div');
@@ -686,9 +704,9 @@
                     delBtn.addEventListener('click', async () => {
                         if (!contentDb || !auth?.currentUser) return;
                         try {
-                            await deleteDoc(doc(contentDb, 'knowledgeArticles', articleId, 'comments', c.id));
-                            const updated = await loadArticleComments(articleId, true);
-                            renderArticleCommentsSection(articleId, hostEl, updated, summaryEl);
+                            await deleteDoc(doc(contentDb, parentCollection, parentId, 'comments', c.id));
+                            const updated = await loadComments(parentCollection, parentId, true);
+                            renderCommentsSection(parentCollection, parentId, hostEl, updated, summaryEl, summaryLabel);
                         } catch {
                             showToast('ไม่สามารถลบความคิดเห็นได้ในขณะนี้');
                         }
@@ -751,15 +769,15 @@
                 statusEl.textContent = 'กำลังบันทึกความคิดเห็น...';
                 try {
                     const authorName = String(auth.currentUser.displayName || auth.currentUser.email || 'สมาชิก').slice(0, 120);
-                    await addDoc(collection(contentDb, 'knowledgeArticles', articleId, 'comments'), {
+                    await addDoc(collection(contentDb, parentCollection, parentId, 'comments'), {
                         ...check.payload,
                         authorUid: auth.currentUser.uid,
                         authorName,
                         isAdmin: Boolean(isVerifiedAdminSession),
                         createdAt: serverTimestamp(),
                     });
-                    const updated = await loadArticleComments(articleId, true);
-                    renderArticleCommentsSection(articleId, hostEl, updated, summaryEl);
+                    const updated = await loadComments(parentCollection, parentId, true);
+                    renderCommentsSection(parentCollection, parentId, hostEl, updated, summaryEl, summaryLabel);
                 } catch {
                     statusEl.textContent = 'ไม่สามารถส่งความคิดเห็นได้ในขณะนี้';
                     submitBtn.disabled = false;
@@ -1999,6 +2017,33 @@
             document.querySelector('.reader-research').open = false;
             renderReaderResearch();
             renderReaderWorkspace();
+            const readerCommentsBox = document.getElementById('readerCommentsBox');
+            const readerCommentsSummary = document.getElementById('readerCommentsSummary');
+            const readerCommentsHost = document.getElementById('readerCommentsHost');
+            if (readerCommentsBox && readerCommentsSummary && readerCommentsHost) {
+                readerCommentsBox.open = false;
+                readerCommentsBox.dataset.docKey = documentCommentKey(safeUrl);
+                readerCommentsBox.dataset.loadedKey = '';
+                readerCommentsSummary.textContent = '💬 ความคิดเห็นต่อเอกสาร (คลิกเพื่อดู / แสดงความเห็น)';
+                const placeholder = document.createElement('p');
+                placeholder.className = 'km-comments-empty';
+                placeholder.textContent = 'กำลังโหลดความคิดเห็น...';
+                readerCommentsHost.replaceChildren(placeholder);
+            }
+        }
+
+        const readerCommentsBox = document.getElementById('readerCommentsBox');
+        if (readerCommentsBox) {
+            readerCommentsBox.addEventListener('toggle', async () => {
+                const docKey = readerCommentsBox.dataset.docKey || '';
+                if (!readerCommentsBox.open || !docKey || readerCommentsBox.dataset.loadedKey === docKey) return;
+                readerCommentsBox.dataset.loadedKey = docKey;
+                const readerCommentsSummary = document.getElementById('readerCommentsSummary');
+                const readerCommentsHost = document.getElementById('readerCommentsHost');
+                const comments = await loadComments('documentComments', docKey);
+                if (readerCommentsBox.dataset.docKey !== docKey) return;
+                renderCommentsSection('documentComments', docKey, readerCommentsHost, comments, readerCommentsSummary, '💬 ความคิดเห็นต่อเอกสาร');
+            });
         }
 
         const documentViewer = document.getElementById('documentViewer');
