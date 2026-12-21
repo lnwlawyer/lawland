@@ -90,11 +90,7 @@ const EXTENDED_QUICKCARD_TOPICS = QUICK_CARDS_100.map((c) => {
     });
 });
 
-export const ALL_STUDY_TOPICS = Object.freeze(
-    [...DEFAULT_STUDY_TOPICS, ...EXTENDED_QUICKCARD_TOPICS].sort((a, b) =>
-        String(a.group || '').localeCompare(String(b.group || ''), 'th')
-    )
-);
+export const ALL_STUDY_TOPICS = Object.freeze(EXTENDED_QUICKCARD_TOPICS);
 
 export function groupStudyTopics(topics = DEFAULT_STUDY_TOPICS) {
     const groups = new Map();
@@ -107,7 +103,9 @@ export function groupStudyTopics(topics = DEFAULT_STUDY_TOPICS) {
 }
 
 export function resolveStudyTopicBundle(topicId, { quickCards = [], checklists = [], collections = [], decisionTrees = [] } = {}) {
-    const topic = ALL_STUDY_TOPICS.find((t) => t.id === topicId) || DEFAULT_STUDY_TOPICS[0];
+    const topic = ALL_STUDY_TOPICS.find((t) => t.id === topicId)
+        || DEFAULT_STUDY_TOPICS.find((t) => t.id === topicId)
+        || ALL_STUDY_TOPICS[0];
     return {
         topic,
         quickCard: quickCards.find((q) => q.id === topic.quickCardId) || quickCards[0] || null,

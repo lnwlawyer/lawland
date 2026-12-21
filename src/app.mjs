@@ -1163,7 +1163,7 @@
             const qcSelect = document.createElement('select');
             qcSelect.id = 'kmQuickCardSelect';
             qcSelect.className = 'km-card-picker-select';
-            qcSelect.setAttribute('aria-label', 'เลือกการ์ดสรุปจาก 103 ใบ');
+            qcSelect.setAttribute('aria-label', 'เลือกการ์ดสรุปจาก 100 ใบ');
             const qcGroups = new Map();
             DEFAULT_QUICK_CARDS.forEach((c, idx) => {
                 const grp = c.series || 'ทั่วไป';
