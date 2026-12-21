@@ -6,7 +6,7 @@ export const SPECIAL_VIEW_TITLES = Object.freeze({
   'global-search': 'ค้นหาทั้งหมด',
   'reader-recent': 'อ่านล่าสุด',
   'reader-later': 'อ่านภายหลัง',
-  'km-articles': 'บทความ · ฎีกา',
+  'km-articles': 'คลังความรู้',
   'km-assistant': 'ค้นหาอัจฉริยะ',
   'km-qa': 'ถาม-ตอบ',
   settings: 'การตั้งค่า',
@@ -17,7 +17,7 @@ export const SPECIAL_VIEW_TITLES = Object.freeze({
 export const KM_COMMAND_SHORTCUTS = Object.freeze([
   { id: 'home', title: 'หน้าหลัก', group: 'หลัก' },
   { id: 'global-search', title: 'ค้นหาเอกสารทั้งหมด', group: 'ค้นหา' },
-  { id: 'km-articles', title: 'บทความ · ฎีกา', group: 'KM' },
+  { id: 'km-articles', title: 'คลังความรู้', keywords: 'บทความ ฎีกา SOP FAQ', group: 'KM' },
   { id: 'km-assistant', title: 'ค้นหาอัจฉริยะ', group: 'KM' },
   { id: 'km-qa', title: 'ถาม-ตอบกฎหมาย', group: 'KM' },
   { id: 'reader-later', title: 'อ่านภายหลัง', group: 'ส่วนตัว' },
@@ -91,7 +91,7 @@ export function searchCommandItems(query = '', { mainMenus = [], subMenus = {}, 
   if (!terms.length) return items.slice(0, 14);
   return items
     .filter((item) => {
-      const hay = (item.title + ' ' + item.group + ' ' + item.id).toLocaleLowerCase('th');
+      const hay = (item.title + ' ' + (item.keywords || '') + ' ' + item.group + ' ' + item.id).toLocaleLowerCase('th');
       return terms.every((t) => hay.includes(t));
     })
     .slice(0, 20);

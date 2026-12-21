@@ -3016,7 +3016,7 @@
                 mainNavHtml += `<li><a href="#" data-content-id="${escapeHtml(item.menuId)}">${ICONS[item.icon] || ''}<span>${escapeHtml(item.menuTitle)}</span></a></li>`;
             });
             mainNavHtml += '<li class="nav-section-label" role="presentation">พัฒนาความรู้</li>';
-            mainNavHtml += '<li><a href="#" data-content-id="km-articles">' + (ICONS.book || ICONS.doc || '') + '<span>บทความ · ฎีกา</span></a></li>';
+            mainNavHtml += '<li><a href="#" data-content-id="km-articles">' + (ICONS.book || ICONS.doc || '') + '<span>คลังความรู้</span></a></li>';
             mainNavHtml += '<li><a href="#" data-content-id="km-quickcards"><span class="nav-ico" aria-hidden="true">🃏</span><span>การ์ดสรุป</span></a></li>';
             mainNavHtml += '<li><a href="#" data-content-id="km-learning"><span class="nav-ico" aria-hidden="true">🎓</span><span>ศูนย์เรียนรู้</span></a></li>';
             mainNavHtml += '<li><a href="#" data-content-id="km-qa">' + (ICONS.chat || ICONS.doc || '') + '<span>ถาม-ตอบ</span><span id="qaOpenBadge" class="km-nav-badge" hidden></span></a></li>';
