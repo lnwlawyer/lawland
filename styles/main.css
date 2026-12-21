@@ -2695,6 +2695,17 @@ body[data-workspace="admin"] .content-topbar {
   overscroll-behavior: contain;
   z-index: 75;
 }
+#sidebar,
+.sidebar,
+.sidebar-nav {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+#sidebar::-webkit-scrollbar,
+.sidebar::-webkit-scrollbar,
+.sidebar-nav::-webkit-scrollbar {
+  display: none;
+}
 .sidebar-backdrop {
   z-index: 70;
 }
