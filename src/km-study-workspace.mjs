@@ -1,6 +1,8 @@
 // Phase Q: Micro-Learning Quick Cards, Personal Case Folders & Article Highlight Clipping
 // Pure, framework-free ES module for LawLand.
 
+import { QUICK_CARDS_100 } from './km-quickcards-100.mjs';
+
 export const DEFAULT_QUICK_CARDS = Object.freeze([
   Object.freeze({
     id: 'qc-1',
@@ -41,6 +43,7 @@ export const DEFAULT_QUICK_CARDS = Object.freeze([
     noteBox: 'มาตรา 83',
     source: 'ที่มา: ประมวลกฎหมายที่ดิน มาตรา 83',
   }),
+  ...QUICK_CARDS_100,
 ]);
 
 /**

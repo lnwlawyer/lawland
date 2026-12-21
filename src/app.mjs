@@ -1142,11 +1142,33 @@
             qcHead.textContent = '🃏 การ์ดสรุปกฎหมายสั้น (Quick Cards)';
             qcSec.append(qcHead);
             let qcIdx = 0;
+            const qcSelect = document.createElement('select');
+            qcSelect.id = 'kmQuickCardSelect';
+            qcSelect.className = 'km-card-picker-select';
+            qcSelect.setAttribute('aria-label', 'เลือกการ์ดสรุปจาก 103 ใบ');
+            const qcGroups = new Map();
+            DEFAULT_QUICK_CARDS.forEach((c, idx) => {
+                const grp = c.series || 'ทั่วไป';
+                if (!qcGroups.has(grp)) qcGroups.set(grp, []);
+                qcGroups.get(grp).push({ card: c, idx });
+            });
+            qcGroups.forEach((items, grp) => {
+                const og = document.createElement('optgroup');
+                og.label = grp;
+                items.forEach(({ card: c, idx }) => {
+                    const opt = document.createElement('option');
+                    opt.value = String(idx);
+                    opt.textContent = c.tabLabel || c.headline || c.id;
+                    og.append(opt);
+                });
+                qcSelect.append(og);
+            });
             const qcHost = document.createElement('div');
             const renderQc = () => {
                 qcHost.replaceChildren();
                 const card = DEFAULT_QUICK_CARDS[qcIdx];
                 if (!card) return;
+                qcSelect.value = String(qcIdx);
                 const el = document.createElement('div');
                 el.className = 'km-quick-card';
                 const top = document.createElement('div');
@@ -1156,11 +1178,21 @@
                 ser.textContent = card.series;
                 const dots = document.createElement('span');
                 dots.className = 'km-qc-dots';
-                dots.textContent = DEFAULT_QUICK_CARDS.map((_, i) => (i === qcIdx ? '●' : '○')).join(' ');
+                dots.textContent = DEFAULT_QUICK_CARDS.length <= 10
+                    ? DEFAULT_QUICK_CARDS.map((_, i) => (i === qcIdx ? '●' : '○')).join(' ')
+                    : `${qcIdx + 1} / ${DEFAULT_QUICK_CARDS.length}`;
                 top.append(ser, dots);
                 const head = document.createElement('div');
                 head.className = 'km-qc-headline';
                 head.textContent = card.headline;
+                const extraEls = [];
+                if (card.question) {
+                    const qEl = document.createElement('div');
+                    qEl.className = 'km-muted';
+                    qEl.style.margin = '4px 0 8px';
+                    qEl.textContent = `❓ ${card.question}`;
+                    extraEls.push(qEl);
+                }
                 const ul = document.createElement('ul');
                 ul.className = 'km-rich-list';
                 card.points.forEach((pt) => {
@@ -1168,6 +1200,15 @@
                     li.textContent = pt;
                     ul.append(li);
                 });
+                const metaEls = [];
+                if (card.noteBox || card.source) {
+                    const meta = document.createElement('div');
+                    meta.className = 'km-muted';
+                    meta.style.marginTop = '8px';
+                    meta.style.fontSize = '0.85em';
+                    meta.textContent = [card.noteBox ? `📌 ${card.noteBox}` : '', card.source || ''].filter(Boolean).join(' · ');
+                    metaEls.push(meta);
+                }
                 const nav = document.createElement('div');
                 nav.className = 'km-article-tools';
                 const prev = document.createElement('button');
@@ -1181,11 +1222,18 @@
                 next.textContent = 'ถัดไป →';
                 next.addEventListener('click', () => { qcIdx = stepQuickCardIndex(qcIdx, 1, DEFAULT_QUICK_CARDS.length); renderQc(); });
                 nav.append(prev, next);
-                el.append(top, head, ul, nav);
+                el.append(top, head, ...extraEls, ul, ...metaEls, nav);
                 qcHost.append(el);
             };
+            qcSelect.addEventListener('change', () => {
+                const parsed = Number.parseInt(qcSelect.value, 10);
+                if (Number.isInteger(parsed) && parsed >= 0 && parsed < DEFAULT_QUICK_CARDS.length) {
+                    qcIdx = parsed;
+                    renderQc();
+                }
+            });
             renderQc();
-            qcSec.append(qcHost);
+            qcSec.append(qcSelect, qcHost);
             let activeTopicId = DEFAULT_STUDY_TOPICS[0].id;
             const topicBar = document.createElement('div');
             topicBar.className = 'km-card-picker-bar';
