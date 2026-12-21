@@ -9,7 +9,7 @@
         import { DEFAULT_CURATED_COLLECTIONS, DEFAULT_FIELD_CHECKLISTS, computeChecklistProgress, recordArticleFeedback, summarizeKnowledgeGaps } from './km-actionable.mjs';
         import { buildAmendmentTimeline, formatVerificationBadge, findCitedByReferences, DEFAULT_LAND_GLOSSARY, searchGlossary, DEFAULT_DECISION_TREES, evaluateDecisionStep } from './km-legal-intelligence.mjs';
         import { DEFAULT_QUICK_CARDS, stepQuickCardIndex, createCaseFolder, addItemToCaseFolder, exportCaseFolderSummary, saveHighlightClip, removeHighlightClip } from './km-study-workspace.mjs';
-        import { ARTICLE_HUB_MODES, DEFAULT_STUDY_TOPICS, groupStudyTopics, normalizeArticleHubMode, buildArticleSummaryMeta, resolveStudyTopicBundle } from './km-article-hub.mjs';
+        import { ARTICLE_HUB_MODES, DEFAULT_STUDY_TOPICS, ALL_STUDY_TOPICS, groupStudyTopics, normalizeArticleHubMode, buildArticleSummaryMeta, resolveStudyTopicBundle } from './km-article-hub.mjs';
         import { DEFAULT_LEARNING_PATHS, DEFAULT_CASE_SCENARIOS, DEFAULT_MISCONCEPTIONS, DEFAULT_COMPARATIVE_GLOSSARY, computeLearningPathProgress, updateSpacedReviewState, summarizeSpacedReview, filterGlossaryEntries } from './km-learning-hub.mjs';
         import { validateQuickCardDraft, DEFAULT_QUICK_QUIZ, evaluateQuizAnswers, buildSideBySideComparison } from './km-studio-quiz-compare.mjs';
         import { normalizeTelemetryQuery, retrieveGroundedContext, buildLegalAiPromptPayload, composeLocalGroundedAnswer, LEGAL_AI_DISCLAIMER } from './km-intelligence.mjs';
@@ -1234,7 +1234,7 @@
             });
             renderQc();
             qcSec.append(qcSelect, qcHost);
-            let activeTopicId = DEFAULT_STUDY_TOPICS[0].id;
+            let activeTopicId = ALL_STUDY_TOPICS[0].id;
             const topicBar = document.createElement('div');
             topicBar.className = 'km-card-picker-bar';
             const prevTopicBtn = document.createElement('button');
@@ -1246,7 +1246,7 @@
             topicSelect.id = 'kmQuickCardTopicSelect';
             topicSelect.className = 'km-card-picker-select';
             topicSelect.setAttribute('aria-label', 'เลือกชื่อการ์ดสรุป');
-            groupStudyTopics(DEFAULT_STUDY_TOPICS).forEach(({ group, items }) => {
+            groupStudyTopics(ALL_STUDY_TOPICS).forEach(({ group, items }) => {
                 const og = document.createElement('optgroup');
                 og.label = group;
                 items.forEach((tp) => {
@@ -1290,9 +1290,9 @@
                 });
             };
             const stepTopic = (delta) => {
-                const curIdx = Math.max(0, DEFAULT_STUDY_TOPICS.findIndex((t) => t.id === activeTopicId));
-                const nextIdx = (curIdx + delta + DEFAULT_STUDY_TOPICS.length) % DEFAULT_STUDY_TOPICS.length;
-                activeTopicId = DEFAULT_STUDY_TOPICS[nextIdx].id;
+                const curIdx = Math.max(0, ALL_STUDY_TOPICS.findIndex((t) => t.id === activeTopicId));
+                const nextIdx = (curIdx + delta + ALL_STUDY_TOPICS.length) % ALL_STUDY_TOPICS.length;
+                activeTopicId = ALL_STUDY_TOPICS[nextIdx].id;
                 applyTopicFilter();
             };
             topicSelect.addEventListener('change', () => {

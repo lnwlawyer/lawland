@@ -4,6 +4,8 @@
  * ('articles' | 'toolkit') and 3-tab article detail reader ('content' | 'meta' | 'comments').
  */
 
+import { QUICK_CARDS_100 } from './km-quickcards-100.mjs';
+
 export const ARTICLE_HUB_MODES = Object.freeze({
     ARTICLES: 'articles',
     TOOLKIT: 'toolkit',
@@ -73,6 +75,19 @@ export const DEFAULT_STUDY_TOPICS = Object.freeze([
     },
 ]);
 
+export const ALL_STUDY_TOPICS = Object.freeze([
+    ...DEFAULT_STUDY_TOPICS,
+    ...QUICK_CARDS_100.map((c) => Object.freeze({
+        id: `topic-${c.id}`,
+        group: c.series || 'การ์ดสรุป',
+        label: c.tabLabel || c.headline || c.id,
+        quickCardId: c.id,
+        checklistId: 'chk-inheritance',
+        collectionId: 'col-inheritance',
+        decisionId: 'dt-inherit',
+    })),
+]);
+
 export function groupStudyTopics(topics = DEFAULT_STUDY_TOPICS) {
     const groups = new Map();
     for (const topic of topics) {
@@ -84,7 +99,7 @@ export function groupStudyTopics(topics = DEFAULT_STUDY_TOPICS) {
 }
 
 export function resolveStudyTopicBundle(topicId, { quickCards = [], checklists = [], collections = [], decisionTrees = [] } = {}) {
-    const topic = DEFAULT_STUDY_TOPICS.find((t) => t.id === topicId) || DEFAULT_STUDY_TOPICS[0];
+    const topic = ALL_STUDY_TOPICS.find((t) => t.id === topicId) || DEFAULT_STUDY_TOPICS[0];
     return {
         topic,
         quickCard: quickCards.find((q) => q.id === topic.quickCardId) || quickCards[0] || null,
